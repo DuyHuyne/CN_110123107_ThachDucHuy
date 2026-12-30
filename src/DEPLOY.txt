@@ -1,0 +1,90 @@
+TVU HOSPITAL — NÂNG CẤP HỒ SƠ BỆNH NHÂN VÀ ĐÁNH GIÁ KHÁCH
+Ngày: 02/10/2026
+
+A. NÂNG CẤP WEBSITE ĐANG CHẠY (có dữ liệu cũ)
+1. Sao lưu mã nguồn và xuất toàn bộ database bằng phpMyAdmin.
+2. Giữ nguyên file tvu-hospital-app/config.php trên hosting.
+3. Tạm ngừng nhận biểu mẫu trong lúc nâng cấp. Chọn một cách:
+   - phpMyAdmin: sao lưu, chọn đúng database; nếu chưa nâng cấp bản 02/10 thì
+     import tvu-hospital-app/database/upgrade_20261002.sql một lần. Sau đó import
+     tvu-hospital-app/database/upgrade_20261002_guest_feedback.sql; tiếp tục import
+     tvu-hospital-app/database/upgrade_20261006_patient_department_history.sql và
+     tvu-hospital-app/database/upgrade_20261007_optional_patient_email.sql.
+   - SSH/Terminal: chạy php tvu-hospital-app/bin/migrate.php; lệnh này nâng cấp
+     các phần trên và có thể chạy lại an toàn.
+   Tuyệt đối KHÔNG import schema.sql vào database cũ. Nếu các migration trước
+   đã chạy, chỉ cần import migration email mới; nếu chưa, nhập các migration còn
+   thiếu theo thứ tự.
+4. Chép đè các file trong public_html/ và tvu-hospital-app/ đúng vị trí như cũ.
+   Gói này cung cấp config.example.php, không chứa config.php để tránh chép đè
+   thông tin kết nối đang dùng. Không xóa file config.php hiện tại.
+5. Mở lại website. Ctrl+F5 để tải CSS/JS mới.
+6. Kiểm tra theo mục HƯỚNG DẪN SỬ DỤNG bên dưới.
+
+Cấu trúc tại /domains/thachduchuy.id.vn/:
+  public_html/            <- index.php, CSS, JavaScript công khai
+  tvu-hospital-app/       <- mã xử lý, database, config.php riêng
+Không đặt tvu-hospital-app bên trong public_html.
+
+B. CÀI MỚI TRÊN DATABASE TRỐNG
+- PHP 8.0+ 64-bit; bật pdo_mysql và mbstring. intl là tùy chọn để chuẩn hóa Unicode.
+- MySQL 8 hoặc MariaDB 10.4+; dùng InnoDB, utf8mb4.
+- Sao chép tvu-hospital-app/config.example.php thành config.php rồi nhập MySQL thật.
+- Hosting HTTPS: secure_cookie=true. XAMPP HTTP nội bộ: secure_cookie=false.
+- Chạy php tvu-hospital-app/bin/install.php để tạo bảng, tài khoản quản trị và
+  danh mục mẫu. Lệnh cần database TRỐNG, không import schema.sql trước lệnh này.
+- Nếu cài thủ công, schema.sql chỉ dành cho database mới; cần tạo tài khoản admin
+  với password_hash() bằng PHP, không lưu mật khẩu thô.
+- XAMPP: đặt hai thư mục public_html và tvu-hospital-app cạnh nhau trong thư mục
+  dự án dưới htdocs; truy cập /ten-du-an/public_html/.
+
+C. HƯỚNG DẪN SỬ DỤNG
+1. Màn hình Đăng nhập và Đăng ký có nút “Đánh giá không cần tài khoản”.
+   - Email khi đăng ký tài khoản bệnh nhân không bắt buộc; nếu nhập thì phải
+     đúng định dạng.
+   - Bắt buộc nhập họ tên và số điện thoại, chọn dịch vụ, chấm đủ tiêu chí.
+   - Ô “Đánh giá ẩn danh” KHÔNG được chọn mặc định.
+   - Bỏ chọn: hiện tên trong danh sách đánh giá.
+   - Chọn: hiện “Ẩn danh”; vẫn lưu họ tên và số điện thoại.
+   - Điện thoại không hiện trong danh sách; quản trị viên và ban quản lý
+     xem tại “Thông tin liên hệ (nội bộ)” của từng phiếu.
+   - Không tạo tài khoản ngầm, không tự gắn khách vào hồ sơ trùng số điện thoại.
+   - Một số điện thoại / dịch vụ / 24 giờ; tối đa 10 phiếu khách / IP / giờ.
+     Đây là kiểm tra định dạng số và hạn chế gửi lặp, chưa có xác minh OTP.
+   - QR cũ dẫn đến page=survey vẫn dùng được: khách được chuyển sang biểu mẫu
+     không cần đăng nhập và giữ dịch vụ đã chọn.
+   - Khách cũng có thể gửi góp ý/khiếu nại không cần tài khoản tại biểu mẫu này;
+     phản hồi vào danh sách Phản hồi & khiếu nại.
+     Liên hệ khách chỉ admin và ban quản lý xem trong “Thông tin liên hệ (nội bộ)”.
+2. Hồ sơ bệnh nhân:
+   - Bệnh nhân: Tài khoản > Thông tin của tôi.
+   - Quản trị: Tài khoản & bệnh nhân > Tài khoản bệnh nhân > Sửa.
+   - Có điện thoại, ngày sinh, giới tính, khoa điều trị, tình trạng điều trị,
+     ngày nhập viện và bệnh / lý do điều trị tối đa 500 ký tự.
+   - Chọn “Đang nằm viện” thì bắt buộc chọn khoa.
+   - Mục Lịch sử các khoa hiển thị khoa, khoảng ngày và số ngày (tính cả ngày
+     đến và ngày cuối). Ngày chuyển theo hệ thống là ngày bắt đầu ở khoa mới;
+     khoa cũ kết thúc vào ngày liền trước. Tài khoản bệnh nhân giữ nguyên.
+     Ngày bắt đầu của hồ sơ cũ không xác định sẽ không bị suy đoán.
+   - Bệnh nhân đã có khoa chỉ đánh giá dịch vụ và gửi góp ý thuộc khoa đó; nếu
+     khoa có đúng một dịch vụ đang hoạt động thì dịch vụ được chọn sẵn. Nếu có
+     nhiều dịch vụ, bệnh nhân chọn đúng dịch vụ trong khoa. Hồ sơ chưa có khoa
+     thì có thể chọn dịch vụ ở mọi khoa.
+   - Khoa cũ vẫn tra cứu được hồ sơ đã chuyển và thấy khoa hiện tại; chỉ nhân
+     viên khoa hiện tại được sửa thông tin điều trị.
+   - Thông tin cơ bản do bệnh nhân hoặc quản trị viên nhập, không phải bệnh án.
+     Ban quản lý chỉ xem được danh sách bệnh nhân, không tạo/sửa/khóa tài khoản;
+     nhân viên không được vào mục tài khoản bệnh viện.
+
+Nếu lỗi nâng cấp SQL: giữ nguyên bản sao lưu, đọc lỗi trước khi tiếp tục.
+Nếu từng chạy SQL rồi, không import lại; dùng bin/migrate.php hoặc kiểm tra
+các cột/bảng đã có trong phpMyAdmin. Không xóa bảng để xử lý lỗi trùng cột.
+
+D. LỖI HIỂN THỊ TIẾNG VIỆT TRÊN HOSTING
+- Mã HTML/PHP gửi UTF-8; giữ nguyên file ở UTF-8 khi tải lên, không lưu/chuyển
+  bằng ANSI hoặc Windows-1252.
+- config.php cần DSN có `charset=utf8mb4`; database và các bảng nên dùng
+  utf8mb4 (schema.sql đã thiết lập như vậy).
+- Nếu chỉ dữ liệu lấy từ database bị lỗi còn nhãn giao diện đúng, kiểm tra cách
+  dữ liệu cũ được nhập/lưu. Đặt charset HTTP không thể sửa dữ liệu đã bị lưu sai;
+  sao lưu database trước khi chuyển đổi và không chạy đổi charset hàng loạt mù.

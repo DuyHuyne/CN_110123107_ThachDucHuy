@@ -1,0 +1,15 @@
+.priority-label {
+    font-weight: 700;
+}
+
+.priority-high {
+    color: #b42318;
+}
+
+.priority-medium {
+    color: #9a6700;
+}
+
+.priority-low {
+    color: #16794b;
+}
